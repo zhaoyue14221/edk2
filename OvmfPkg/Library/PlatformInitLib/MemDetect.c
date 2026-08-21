@@ -685,7 +685,7 @@ PlatformDynamicMmioWindow (
   UINT64  AddrSpace, MmioSpace;
 
   AddrSpace = LShiftU64 (1, PlatformInfoHob->PhysMemAddressWidth);
-  MmioSpace = LShiftU64 (1, PlatformInfoHob->PhysMemAddressWidth - 3);
+  MmioSpace = LShiftU64 (1, PlatformInfoHob->PhysMemAddressWidth - 2);
 
   if ((PlatformInfoHob->PcdPciMmio64Size < MmioSpace) &&
       (PlatformInfoHob->PcdPciMmio64Base + MmioSpace < AddrSpace))
