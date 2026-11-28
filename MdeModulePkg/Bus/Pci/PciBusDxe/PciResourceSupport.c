@@ -1340,7 +1340,8 @@ VOID RecalcBridgeBase(
         for (Index = 0; Index < PCI_MAX_BAR -1; Index++) {
           if ((Temp->PciBar)[Index].BaseAddress != MAX_UINT64 &&
               (Temp->PciBar)[Index].BaseAddress != 0 &&
-              (Temp->PciBar)[Index].BarType == ResType &&
+              (((Temp->PciBar)[Index].BarType == ResType) ||
+               ((ResType == PciBarTypeMem32) && ((Temp->PciBar)[Index].BarType == PciBarTypeMem64))) &&
               (Temp->PciBar)[Index].BaseAddress < *Base) {
             *Base = (Temp->PciBar)[Index].BaseAddress;
 	  }
@@ -1364,7 +1365,8 @@ EFI_STATUS RecalcBase(
     for (Index = 0; Index < PCI_MAX_BAR -1; Index++) {
       if ((Bridge->PciDev->PciBar)[Index].BaseAddress != MAX_UINT64 &&
           (Bridge->PciDev->PciBar)[Index].BaseAddress != 0 &&
-          (Bridge->PciDev->PciBar)[Index].BarType == Bridge->ResType) {
+          (((Bridge->PciDev->PciBar)[Index].BarType == Bridge->ResType) ||
+           ((Bridge->ResType == PciBarTypeMem32) && ((Bridge->PciDev->PciBar)[Index].BarType == PciBarTypeMem64)))) {
           *Base = (Bridge->PciDev->PciBar)[Index].BaseAddress;
           DEBUG ((DEBUG_INFO, "RecalcBase bdf[%x:%x.%x] ResType %d base %lx\n", 
 			  Bridge->PciDev->BusNumber,
