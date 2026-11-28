@@ -1460,7 +1460,58 @@ ProgramResource (
         return Status;
       }
 
-      ProgramPpbApperture (Base, Node);
+      //
+      // For P2P bridges, the standard Base + Offset layout does not reflect
+      // the actual host address ranges.  ProgramResource() relocates child
+      // BARs to their host addresses via RecalcBase, but ProgramPpbApperture
+      // still uses the linear Base + Offset, which causes the bridge window
+      // and the BAR addresses to diverge.
+      //
+      // Fix: query the host range of this child bridge and program the bridge
+      // window to [MinAddr, MaxAddr + MaxLen), so it covers all the host
+      // addresses that ProgramBar wrote into the BARs.
+      //
+      if (mPcieSwitchP2P == 1 && Node->PciDev->BusNumber >= 0x20 &&
+          Node->Bar != PPB_IO_RANGE) {
+        UINT64  PpbLen, PpbMax, PpbMin;
+
+        Status = RecalcBridgeLength (Node->PciDev, Node->ResType,
+                                     &PpbLen, &PpbMax, &PpbMin);
+        if (!EFI_ERROR (Status)) {
+          //
+          // Temporarily override Node->Offset and Node->Length so that
+          // ProgramPpbApperture programs:
+          //   Address = PpbMin           (window start)
+          //   Limit   = PpbMax + PpbLen - 1  (window end)
+          //
+          // ProgramPpbApperture computes: Address = Base + Offset
+          //                               Limit   = Address + Length - 1
+          // So set:  Offset = PpbMin - Base
+          //          Length = PpbMax + PpbLen - PpbMin
+          //
+          UINT64  SavedOffset = Node->Offset;
+          UINT64  SavedLength = Node->Length;
+
+          Node->Offset = PpbMin - Base;
+          Node->Length = PpbMax + PpbLen - PpbMin;
+
+          DEBUG ((DEBUG_INFO, "ProgramPpbApperture P2P bdf[%x:%x.%x] ResType %d window [%lx, %lx)\n",
+                              Node->PciDev->BusNumber,
+                              Node->PciDev->DeviceNumber,
+                              Node->PciDev->FunctionNumber,
+                              Node->ResType,
+                              PpbMin, PpbMax + PpbLen));
+
+          ProgramPpbApperture (Base, Node);
+
+          Node->Offset = SavedOffset;
+          Node->Length = SavedLength;
+        } else {
+          ProgramPpbApperture (Base, Node);
+        }
+      } else {
+        ProgramPpbApperture (Base, Node);
+      }
     }
 
     CurrentLink = CurrentLink->ForwardLink;
